@@ -31,16 +31,17 @@ No typing cards by hand.
 3. Click OK.
 4. Close Anki and open it again.
 
-### Step 3: Get a free Gemini key
+### Step 3: Get a Groq API key
 
-1. Go to https://aistudio.google.com
-2. Log in with your Google account.
-3. Click **Get API key** and create a key.
+1. Go to https://console.groq.com/keys
+2. Sign in or create a Groq account.
+3. Create an API key.
 4. Copy the key.
 
-**Keep the key secret.** Never write it inside a file. Never send it to anyone.
+**Keep the key secret.** Store it only in this project's `.env` file, which is
+excluded from Git. Never send it to anyone.
 
-### Step 4: Open the terminal in this folder
+### Step 4: Open a terminal in the project folder
 
 Open a terminal and type:
 
@@ -50,26 +51,29 @@ cd ~/Desktop/german-anki-agent
 
 (Use the real path of the folder where this README is.)
 
-### Step 5: Install the tools (copy and paste one line at a time)
+### Step 5: Create the virtual environment and install the tools (one time)
 
 ```
 sudo apt install python3-full python3-venv
 python3 -m venv venv
 source venv/bin/activate
-pip install google-genai pydantic
+pip install groq
 ```
 
-You will see `(venv)` at the start of the line. That is good.
+The `(venv)` prompt confirms the virtual environment is active. These setup
+commands are only needed once. The `./run` command activates its Python
+environment automatically every time you use the program.
 
-### Step 6: Save your key so you never type it again
+### Step 6: Save your key in `.env`
 
-Replace `PASTE-YOUR-KEY-HERE` with your real key:
+Open the `.env` file in this folder and put your key on one line. Either format
+works:
 
 ```
-echo 'export GEMINI_API_KEY="PASTE-YOUR-KEY-HERE"' >> ~/.bashrc
+GROQ_API_KEY=PASTE-YOUR-KEY-HERE
 ```
 
-Now **close the terminal and open a new one**.
+You can also put only the key on that line. Keep `.env` private; Git ignores it.
 
 Setup is done.
 
@@ -97,18 +101,16 @@ Mutter | page 42 in my book
 Other rules:
 
 - A line starting with `#` is ignored.
-- An English hint helps Gemini: `Bahnhof - train station`
+- An English hint helps Groq: `Bahnhof - train station`
 
 ### 2. Open Anki
 
 Anki **must be open** when you run the script.
 
-### 3. Open the terminal and run
+### 3. Open a terminal in the project folder and run this single command
 
 ```
-cd ~/Desktop/german-anki-agent
-source venv/bin/activate
-python3 german_to_anki.py words.txt
+./run words.txt
 ```
 
 ### 4. Done
@@ -124,7 +126,7 @@ python3 german_to_anki.py words.txt
 Add `--dry-run` at the end. It shows the result but saves nothing and clears nothing.
 
 ```
-python3 german_to_anki.py words.txt --dry-run
+./run words.txt --dry-run
 ```
 
 ---
@@ -133,36 +135,47 @@ python3 german_to_anki.py words.txt --dry-run
 
 - Same word again? No second card is made.
 - Same word again with a new note? The note is added to the old card.
+- Duplicate lines in `words.txt` are merged before processing. If Anki already
+  has a card, that word is skipped and saved in the backup; other words continue.
 - If something fails, your `words.txt` is **not** cleared. Just run it again.
-- Gemini can make a mistake sometimes, especially with rare words. Quickly check the card.
+- Groq can make a mistake sometimes, especially with rare words. Quickly check the card.
 
 ---
 
 ## Problems and fixes
 
 **"externally-managed-environment"**
-You forgot the virtual environment. Run `source venv/bin/activate` first.
+The setup environment was not created or activated. Repeat Step 5, including
+`source venv/bin/activate` before installing the packages.
 
-**"Set GEMINI_API_KEY first"**
-The key is missing. Do Step 6 again, then open a new terminal.
+**"Set GROQ_API_KEY first"**
+The key is missing. Check that `.env` contains your Groq key.
 
 **"Connection refused" or an error about 127.0.0.1:8765**
 Anki is not open, or AnkiConnect is not installed. Open Anki and check Step 2.
 
-**"503 UNAVAILABLE" or "Gemini busy"**
-Google is busy. The script tries again by itself. If it still fails, wait a few minutes and run again.
+**Groq request failed**
+The script retries temporary API errors. If it still fails, check your internet
+connection, Groq API key, and account limits, then run the command again.
 
 **"429" error**
 You used the free limit. Wait a bit and try again, or use fewer words.
 
 **"model not found"**
-Google renamed the model. Open `german_to_anki.py`, look at the top for `MODEL` and `FALLBACK_MODEL`, and put in the current names from https://ai.google.dev
+If Groq reports that `llama-3.3-70b-versatile` is unavailable to your account,
+update `MODEL` near the top of `german_to_anki.py` to a model available in your
+Groq account.
+
+**Duplicate already in `vocab_backup.tsv`**
+The word is skipped before calling the AI or adding a card. If the input line
+includes a new note, it is merged into the backup and existing Anki card.
 
 ---
 
 ## Files in this folder
 
 - `german_to_anki.py` : the program
+- `run` : one-command launcher; automatically uses `venv/`
 - `words.txt` : you write new words here
 - `vocab_backup.tsv` : a safe copy of all your words (made by the program)
 - `venv/` : the tools folder, do not touch it
