@@ -102,6 +102,8 @@ Other rules:
 
 - A line starting with `#` is ignored.
 - An English hint helps Groq: `Bahnhof - train station`
+- Only vocabulary entries are processed; headings and explanatory text copied
+  from formatted lists are treated as entries too.
 
 ### 2. Open Anki
 
@@ -157,6 +159,10 @@ Anki is not open, or AnkiConnect is not installed. Open Anki and check Step 2.
 **Groq request failed**
 The script retries temporary API errors. If it still fails, check your internet
 connection, Groq API key, and account limits, then run the command again.
+
+If Groq rejects a batch because its response is not valid JSON, the script
+automatically splits the batch. If a single entry still fails, the error names
+that entry; remove any copied commentary that is not a vocabulary item and retry.
 
 **"429" error**
 You used the free limit. Wait a bit and try again, or use fewer words.
