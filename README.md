@@ -2,7 +2,8 @@
 
 You write German words in a text file.
 Run one command.
-Cards appear in Anki with the article (der/die/das), plural, meaning and an example sentence.
+Cards show a short German context sentence on the front and the word's article,
+plural, meaning, part of speech, and example sentences on the back.
 
 No typing cards by hand.
 

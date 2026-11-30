@@ -19,6 +19,7 @@ class GroqJsonRecoveryTests(unittest.TestCase):
             part_of_speech="",
             plural="",
             english="",
+            front_sentence="",
             example_de="",
             example_en="",
         )
@@ -86,8 +87,13 @@ class GroqJsonRecoveryTests(unittest.TestCase):
                                         "part_of_speech": "noun",
                                         "plural": "Müslis",
                                         "english": "muesli",
-                                        "example_de": "Ich esse Müsli.",
-                                        "example_en": "I eat muesli.",
+                                        "front_sentence": "Zum Frühstück esse ich gern Müsli.",
+                                        "example_de": (
+                                            "Ich esse Müsli. / Heute kauft meine Mutter Müsli."
+                                        ),
+                                        "example_en": (
+                                            "I eat muesli. / My mother is buying muesli today."
+                                        ),
                                     }
                                 ]
                             }
@@ -106,10 +112,40 @@ class GroqJsonRecoveryTests(unittest.TestCase):
             "create",
             wraps=client.chat.completions.create,
         ) as create:
-            german_to_anki.call_groq(client, ["das Müsli | muesli"])
+            cards = german_to_anki.call_groq(client, ["das Müsli | muesli"])
 
         user_content = create.call_args.kwargs["messages"][1]["content"]
         self.assertEqual(json.loads(user_content), ["das Müsli | muesli"])
+        self.assertEqual(cards[0].front_sentence, "Zum Frühstück esse ich gern Müsli.")
+
+    def test_to_note_uses_front_sentence_and_formats_paired_examples(self):
+        card = german_to_anki.Card(
+            word="Tisch",
+            article="der",
+            part_of_speech="noun",
+            plural="Tische",
+            english="table",
+            front_sentence="Am Tisch sitzen wir zusammen.",
+            example_de="Der Tisch ist groß. / Wir kaufen einen Tisch.",
+            example_en="The table is big. / We are buying a table.",
+        )
+
+        note = german_to_anki.to_note(card, "class word")
+
+        self.assertEqual(note["fields"]["Front"], card.front_sentence)
+        self.assertIn("<b>der Tisch</b>", note["fields"]["Back"])
+        self.assertIn("Plural: Tische", note["fields"]["Back"])
+        self.assertIn("<b>Note:</b> class word", note["fields"]["Back"])
+        self.assertIn(
+            "<ul><li>Der Tisch ist groß.<br><i>The table is big.</i></li>"
+            "<li>Wir kaufen einen Tisch.<br><i>We are buying a table.</i></li></ul>",
+            note["fields"]["Back"],
+        )
+
+    def test_to_note_falls_back_to_word_for_blank_front_sentence(self):
+        card = self.card("Tisch")
+
+        self.assertEqual(german_to_anki.to_note(card, "")["fields"]["Front"], "Tisch")
 
 
 if __name__ == "__main__":
