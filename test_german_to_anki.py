@@ -20,6 +20,7 @@ class GroqJsonRecoveryTests(unittest.TestCase):
             plural="",
             english="",
             front_sentence="",
+            front_sentence_en="",
             example_de="",
             example_en="",
         )
@@ -88,6 +89,9 @@ class GroqJsonRecoveryTests(unittest.TestCase):
                                         "plural": "Müslis",
                                         "english": "muesli",
                                         "front_sentence": "Zum Frühstück esse ich gern Müsli.",
+                                        "front_sentence_en": (
+                                            "I like eating muesli for breakfast."
+                                        ),
                                         "example_de": (
                                             "Ich esse Müsli. / Heute kauft meine Mutter Müsli."
                                         ),
@@ -117,6 +121,10 @@ class GroqJsonRecoveryTests(unittest.TestCase):
         user_content = create.call_args.kwargs["messages"][1]["content"]
         self.assertEqual(json.loads(user_content), ["das Müsli | muesli"])
         self.assertEqual(cards[0].front_sentence, "Zum Frühstück esse ich gern Müsli.")
+        self.assertEqual(
+            cards[0].front_sentence_en,
+            "I like eating muesli for breakfast.",
+        )
 
     def test_to_note_uses_front_sentence_and_formats_paired_examples(self):
         card = german_to_anki.Card(
@@ -126,15 +134,23 @@ class GroqJsonRecoveryTests(unittest.TestCase):
             plural="Tische",
             english="table",
             front_sentence="Am Tisch sitzen wir zusammen.",
+            front_sentence_en="We sit together at the table.",
             example_de="Der Tisch ist groß. / Wir kaufen einen Tisch.",
             example_en="The table is big. / We are buying a table.",
         )
 
         note = german_to_anki.to_note(card, "class word")
 
-        self.assertEqual(note["fields"]["Front"], card.front_sentence)
+        self.assertEqual(
+            note["fields"]["Front"],
+            "Am Tisch sitzen wir zusammen. — Tisch",
+        )
         self.assertIn("<b>der Tisch</b>", note["fields"]["Back"])
         self.assertIn("Plural: Tische", note["fields"]["Back"])
+        self.assertIn(
+            "<b>Front translation:</b> We sit together at the table.",
+            note["fields"]["Back"],
+        )
         self.assertIn("<b>Note:</b> class word", note["fields"]["Back"])
         self.assertIn(
             "<ul><li>Der Tisch ist groß.<br><i>The table is big.</i></li>"
