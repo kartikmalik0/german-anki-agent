@@ -133,30 +133,17 @@ class GroqJsonRecoveryTests(unittest.TestCase):
             part_of_speech="noun",
             plural="Tische",
             english="table",
-            front_sentence="Am Tisch sitzen wir zusammen.",
-            front_sentence_en="We sit together at the table.",
-            example_de="Der Tisch ist groß. / Wir kaufen einen Tisch.",
-            example_en="The table is big. / We are buying a table.",
         )
 
         note = german_to_anki.to_note(card, "class word")
 
         self.assertEqual(
             note["fields"]["Front"],
-            "Am Tisch sitzen wir zusammen. — Tisch",
+            "Tisch",
         )
         self.assertIn("<b>der Tisch</b>", note["fields"]["Back"])
         self.assertIn("Plural: Tische", note["fields"]["Back"])
-        self.assertIn(
-            "<b>Front translation:</b> We sit together at the table.",
-            note["fields"]["Back"],
-        )
         self.assertIn("<b>Note:</b> class word", note["fields"]["Back"])
-        self.assertIn(
-            "<ul><li>Der Tisch ist groß.<br><i>The table is big.</i></li>"
-            "<li>Wir kaufen einen Tisch.<br><i>We are buying a table.</i></li></ul>",
-            note["fields"]["Back"],
-        )
 
     def test_to_note_falls_back_to_word_for_blank_front_sentence(self):
         card = self.card("Tisch")

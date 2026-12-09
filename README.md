@@ -2,9 +2,8 @@
 
 You write German words in a text file.
 Run one command.
-Cards show a short German context sentence and the target word on the front.
-The back has the word's article, plural, meaning, part of speech, the front
-sentence's English translation, and example sentences.
+Cards show only the target German word on the front.
+The back has the word's article, plural, short meaning, and part of speech.
 
 No typing cards by hand.
 
