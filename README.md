@@ -3,7 +3,9 @@
 You write German words in a text file.
 Run one command.
 Cards show only the target German word on the front.
-The back has the word's article, plural, short meaning, and part of speech.
+The back has the word's article, plural, English-readable pronunciation,
+short meaning, and part of speech.
+Irregular verbs are marked with `*` after the word on the front.
 
 No typing cards by hand.
 

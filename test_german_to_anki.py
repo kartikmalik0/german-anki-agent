@@ -88,6 +88,8 @@ class GroqJsonRecoveryTests(unittest.TestCase):
                                         "part_of_speech": "noun",
                                         "plural": "Müslis",
                                         "english": "muesli",
+                                        "pronunciation": "MOOS-li",
+                                        "irregular_verb": False,
                                         "front_sentence": "Zum Frühstück esse ich gern Müsli.",
                                         "front_sentence_en": (
                                             "I like eating muesli for breakfast."
@@ -125,6 +127,7 @@ class GroqJsonRecoveryTests(unittest.TestCase):
             cards[0].front_sentence_en,
             "I like eating muesli for breakfast.",
         )
+        self.assertEqual(cards[0].pronunciation, "MOOS-li")
 
     def test_to_note_uses_front_sentence_and_formats_paired_examples(self):
         card = german_to_anki.Card(
@@ -133,6 +136,7 @@ class GroqJsonRecoveryTests(unittest.TestCase):
             part_of_speech="noun",
             plural="Tische",
             english="table",
+            pronunciation="TISH",
         )
 
         note = german_to_anki.to_note(card, "class word")
@@ -143,12 +147,28 @@ class GroqJsonRecoveryTests(unittest.TestCase):
         )
         self.assertIn("<b>der Tisch</b>", note["fields"]["Back"])
         self.assertIn("Plural: Tische", note["fields"]["Back"])
+        self.assertIn("<b>Pronunciation:</b> TISH", note["fields"]["Back"])
         self.assertIn("<b>Note:</b> class word", note["fields"]["Back"])
 
     def test_to_note_falls_back_to_word_for_blank_front_sentence(self):
         card = self.card("Tisch")
 
         self.assertEqual(german_to_anki.to_note(card, "")["fields"]["Front"], "Tisch")
+
+    def test_to_note_marks_irregular_verb_on_front(self):
+        card = german_to_anki.Card(
+            word="gefallen",
+            article="",
+            part_of_speech="verb",
+            plural="",
+            english="to please",
+            pronunciation="ge-FAL-en",
+            irregular_verb=True,
+        )
+
+        note = german_to_anki.to_note(card, "")
+
+        self.assertEqual(note["fields"]["Front"], "gefallen *")
 
 
 if __name__ == "__main__":
