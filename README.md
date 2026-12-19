@@ -2,9 +2,10 @@
 
 You write German words in a text file.
 Run one command.
-Cards show only the target German word on the front.
+Cards show a natural example sentence and the target German word on the front.
 The back has the word's article, plural, English-readable pronunciation,
-short meaning, and part of speech.
+short meaning, part of speech, a front example sentence, and additional
+paired German/English examples.
 Irregular verbs are marked with `*` after the word on the front.
 
 No typing cards by hand.
@@ -129,6 +130,8 @@ Anki **must be open** when you run the script.
 ## Want to test first?
 
 Add `--dry-run` at the end. It shows the result but saves nothing and clears nothing.
+Dry runs do not query Anki, so an entry already in Anki but not in the backup
+can still be sent to the AI.
 
 ```
 ./run words.txt --dry-run
@@ -138,7 +141,13 @@ Add `--dry-run` at the end. It shows the result but saves nothing and clears not
 
 ## Good to know
 
-- Same word again? No second card is made.
+- Same word again? No second card is made. Matching ignores capitalization,
+  extra spaces, optional `der`/`die`/`das`, and English hints. The program
+  also checks existing Basic notes in Anki by the bold vocabulary word, so a
+  different generated example sentence will not create another card. The
+  Anki check happens before AI generation, and matched words are added to the
+  backup so future runs skip them too. Alternate forms that need AI lemmatizing
+  may still require an AI call before they can be matched.
 - Same word again with a new note? The note is added to the old card.
 - Duplicate lines in `words.txt` are merged before processing. If Anki already
   has a card, that word is skipped and saved in the backup; other words continue.

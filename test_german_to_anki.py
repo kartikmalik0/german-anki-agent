@@ -1,4 +1,7 @@
 import json
+import os
+import sys
+import tempfile
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -24,6 +27,115 @@ class GroqJsonRecoveryTests(unittest.TestCase):
             example_de="",
             example_en="",
         )
+
+    def test_entry_key_normalizes_articles_hints_and_unicode_but_not_meaningful_spelling(self):
+        self.assertEqual(
+            german_to_anki.entry_key("  DAS  Müsli - breakfast  "),
+            german_to_anki.entry_key("müsli"),
+        )
+        self.assertEqual(german_to_anki.entry_key("Straße"), "straße")
+        self.assertNotEqual(
+            german_to_anki.entry_key("Straße"),
+            german_to_anki.entry_key("Strasse"),
+        )
+        self.assertEqual(german_to_anki.entry_key("die"), "die")
+
+    def test_read_entries_merges_same_word_with_article_and_hint(self):
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", delete=False
+        ) as input_file:
+            input_file.write("das Müsli | breakfast food\n")
+            input_file.write("MÜSLI - breakfast | from chapter 2\n")
+            path = input_file.name
+        try:
+            entries, duplicates = german_to_anki.read_entries(path)
+        finally:
+            os.unlink(path)
+
+        self.assertEqual(duplicates, 1)
+        self.assertEqual(len(entries), 1)
+        self.assertIn("breakfast food", entries[0][1])
+        self.assertIn("from chapter 2", entries[0][1])
+
+    def test_note_word_key_matches_front_sentence_and_legacy_word_front(self):
+        generated_note = {
+            "fields": {
+                "Front": {"value": "Der Tisch steht hier.<br><br><b>Tisch</b>"},
+                "Back": {"value": "<b>der Tisch</b><br>table"},
+            }
+        }
+        legacy_note = {
+            "fields": {
+                "Front": {"value": "Tisch"},
+                "Back": {"value": "table"},
+            }
+        }
+
+        self.assertEqual(german_to_anki.note_word_key(generated_note), "tisch")
+        self.assertEqual(german_to_anki.note_word_key(legacy_note), "tisch")
+
+    def test_append_note_to_existing_matches_word_not_sentence(self):
+        existing_note = {
+            "noteId": 10,
+            "fields": {
+                "Front": {"value": "Der Tisch steht hier.<br><br><b>Tisch</b>"},
+                "Back": {"value": "<b>der Tisch</b><br>table"},
+            },
+        }
+        with patch.object(german_to_anki, "anki") as anki:
+            german_to_anki.append_note_to_existing(
+                "der Tisch", "wooden", [existing_note]
+            )
+
+        anki.assert_called_once_with(
+            "updateNoteFields",
+            note={
+                "id": 10,
+                "fields": {
+                    "Back": "<b>der Tisch</b><br>table<br><br><b>Note:</b> wooden"
+                },
+            },
+        )
+
+    def test_main_skips_existing_anki_words_before_constructing_groq_client(self):
+        note = {
+            "noteId": 10,
+            "fields": {
+                "Front": {
+                    "value": "Der Tisch steht hier.<br><br><b>Tisch</b>"
+                },
+                "Back": {"value": "<b>der Tisch</b><br>table"},
+            },
+        }
+
+        def fake_anki(action, **_params):
+            if action == "findNotes":
+                return [10]
+            if action == "notesInfo":
+                return [note]
+            return 1
+
+        with tempfile.TemporaryDirectory() as directory:
+            input_path = os.path.join(directory, "words.txt")
+            backup_path = os.path.join(directory, "backup.tsv")
+            with open(input_path, "w", encoding="utf-8") as words:
+                words.write("der Tisch\n")
+
+            with (
+                patch.object(sys, "argv", ["german_to_anki.py", input_path]),
+                patch.object(german_to_anki, "BACKUP_FILE", backup_path),
+                patch.object(german_to_anki, "load_env_file"),
+                patch.object(german_to_anki, "anki", side_effect=fake_anki),
+                patch.object(german_to_anki, "Groq") as groq,
+            ):
+                german_to_anki.main()
+
+            groq.assert_not_called()
+            with open(input_path, encoding="utf-8") as words:
+                self.assertEqual(words.read(), "")
+            with open(backup_path, encoding="utf-8", newline="") as backup_file:
+                saved_backup = backup_file.read()
+            self.assertIn("Tisch\t", saved_backup)
 
     def test_json_validation_error_splits_batch_without_repeating_same_request(self):
         calls = []
@@ -137,17 +249,25 @@ class GroqJsonRecoveryTests(unittest.TestCase):
             plural="Tische",
             english="table",
             pronunciation="TISH",
+            front_sentence="Der Tisch steht am Fenster.",
+            front_sentence_en="The table stands at the window.",
+            example_de="Ich kaufe einen Tisch. / Der Tisch ist alt.",
+            example_en="I am buying a table. / The table is old.",
         )
 
         note = german_to_anki.to_note(card, "class word")
 
         self.assertEqual(
             note["fields"]["Front"],
-            "Tisch",
+            "Der Tisch steht am Fenster.<br><br><b>Tisch</b>",
         )
         self.assertIn("<b>der Tisch</b>", note["fields"]["Back"])
         self.assertIn("Plural: Tische", note["fields"]["Back"])
         self.assertIn("<b>Pronunciation:</b> TISH", note["fields"]["Back"])
+        self.assertIn("Front sentence:", note["fields"]["Back"])
+        self.assertIn("The table stands at the window.", note["fields"]["Back"])
+        self.assertIn("Ich kaufe einen Tisch.", note["fields"]["Back"])
+        self.assertIn("I am buying a table.", note["fields"]["Back"])
         self.assertIn("<b>Note:</b> class word", note["fields"]["Back"])
 
     def test_to_note_falls_back_to_word_for_blank_front_sentence(self):
@@ -164,11 +284,15 @@ class GroqJsonRecoveryTests(unittest.TestCase):
             english="to please",
             pronunciation="ge-FAL-en",
             irregular_verb=True,
+            front_sentence="Das Essen hat allen gut gefallen.",
         )
 
         note = german_to_anki.to_note(card, "")
 
-        self.assertEqual(note["fields"]["Front"], "gefallen *")
+        self.assertEqual(
+            note["fields"]["Front"],
+            "Das Essen hat allen gut gefallen.<br><br><b>gefallen *</b>",
+        )
 
 
 if __name__ == "__main__":
