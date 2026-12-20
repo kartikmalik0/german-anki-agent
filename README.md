@@ -106,6 +106,12 @@ Other rules:
 
 - A line starting with `#` is ignored.
 - An English hint helps Groq: `Bahnhof - train station`
+- Add your own German sentence after ` - ` to use it as the card's front
+  context instead of having Groq invent one, for example:
+  `klein - Mein Handy ist klein.` The sentence is kept as written and translated
+  on the back. For an ambiguous sentence, use `word - context: sentence`.
+- Sentences Groq creates are kept at CEFR A1-A2 level; supplied context is
+  left as written.
 - Only vocabulary entries are processed; headings and explanatory text copied
   from formatted lists are treated as entries too.
 

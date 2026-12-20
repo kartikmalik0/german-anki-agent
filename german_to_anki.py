@@ -87,12 +87,20 @@ one object per entry, in the same order. Return valid JSON in this shape:
   including strong verbs and mixed verbs (for example: gefallen, sitzen,
   bringen). Set it to false for regular weak verbs and all non-verbs.
 - Generate "front_sentence": one natural, short German sentence that uses
-  the exact vocabulary word or its correctly conjugated verb form.
+  the exact vocabulary word or its correctly conjugated verb form. If an
+  input includes a German context after " - ", use that context instead of
+  inventing a sentence. Use the supplied context verbatim and translate it.
+- When you create a sentence yourself, keep the German strictly at CEFR A1
+  or A2 level; never use language above A2. Prefer A1 where natural. Use
+  common words, simple sentence structure, and mostly present tense. Avoid
+  idioms, passive voice, complex subordinate clauses, and advanced grammar.
+  Apply this level limit to all generated German examples too, but do not
+  rewrite a user-supplied context.
 - Generate "front_sentence_en": the English translation of that front sentence.
 - Generate "example_de" and "example_en": three or fewer additional natural
-  German example sentences and their English translations, paired in the same
-  order. Separate multiple German examples with " / " and their English
-  translations with " / ".
+  German example sentences at A1-A2 level and their English translations,
+  paired in the same order. Separate multiple German examples with " / " and
+  their English translations with " / ".
 - Give only a short English meaning.
 """
 
@@ -177,6 +185,31 @@ def entry_key(entry):
     return word_key(" ".join(tokens))
 
 
+def entry_context(entry):
+    """Return an explicitly marked or clearly German sentence after ' - '."""
+    _word, separator, suffix = entry.partition(" - ")
+    if not separator:
+        return ""
+    suffix = suffix.strip()
+    if suffix.casefold().startswith("context:"):
+        return suffix[len("context:"):].strip()
+
+    tokens = re.findall(r"[^\W\d_]+", suffix.casefold(), flags=re.UNICODE)
+    if len(tokens) < 3 or not suffix[:1].isupper():
+        return ""
+    german_sentence_cues = {
+        "aber", "bin", "bist", "das", "dass", "dem", "den", "der",
+        "des", "die", "ein", "eine", "einen", "einer", "eines", "er",
+        "es", "haben", "hat", "hast", "habt", "ich", "ihr", "ist",
+        "kann", "können", "macht", "mein", "meine", "meiner", "meines",
+        "mit", "muss", "müssen", "sein", "sind", "sie", "und", "war",
+        "waren", "was", "wir", "wird", "wo", "zu",
+    }
+    if german_sentence_cues.intersection(tokens):
+        return suffix
+    return ""
+
+
 # ---------- backup file ----------
 
 def load_backup():
@@ -247,7 +280,7 @@ def call_groq(client, entries):
     if not isinstance(data, list):
         raise ValueError("Groq response must be a JSON array (or an object with a cards array).")
     cards = []
-    for item in data:
+    for index, item in enumerate(data):
         if not isinstance(item, dict):
             raise ValueError("Groq returned a card that is not an object.")
         fields = {field: str(item.get(field, "")).strip() for field in (
@@ -260,6 +293,9 @@ def call_groq(client, entries):
             irregular_value is True
             or str(irregular_value).strip().casefold() == "true"
         )
+        context = entry_context(entries[index]) if index < len(entries) else ""
+        if context:
+            fields["front_sentence"] = context
         cards.append(Card(**fields))
     return cards
 

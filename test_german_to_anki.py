@@ -40,6 +40,20 @@ class GroqJsonRecoveryTests(unittest.TestCase):
         )
         self.assertEqual(german_to_anki.entry_key("die"), "die")
 
+    def test_entry_context_recognizes_sentence_but_not_english_hint(self):
+        self.assertEqual(
+            german_to_anki.entry_context("klein - Meine handy ist klein"),
+            "Meine handy ist klein",
+        )
+        self.assertEqual(
+            german_to_anki.entry_context("Bahnhof - train station"),
+            "",
+        )
+        self.assertEqual(
+            german_to_anki.entry_context("klein - context: Meine Handy ist klein."),
+            "Meine Handy ist klein.",
+        )
+
     def test_read_entries_merges_same_word_with_article_and_hint(self):
         with tempfile.NamedTemporaryFile(
             mode="w", encoding="utf-8", delete=False
@@ -240,6 +254,43 @@ class GroqJsonRecoveryTests(unittest.TestCase):
             "I like eating muesli for breakfast.",
         )
         self.assertEqual(cards[0].pronunciation, "MOOS-li")
+
+    def test_call_groq_uses_supplied_sentence_as_front_context_verbatim(self):
+        response = SimpleNamespace(
+            choices=[
+                SimpleNamespace(
+                    message=SimpleNamespace(
+                        content=json.dumps(
+                            {
+                                "cards": [
+                                    {
+                                        "word": "klein",
+                                        "article": "",
+                                        "part_of_speech": "adjective",
+                                        "plural": "",
+                                        "english": "small",
+                                        "front_sentence": "Der Hund ist klein.",
+                                        "front_sentence_en": "My phone is small.",
+                                    }
+                                ]
+                            }
+                        )
+                    )
+                )
+            ]
+        )
+        client = SimpleNamespace(
+            chat=SimpleNamespace(
+                completions=SimpleNamespace(create=lambda **_kwargs: response)
+            )
+        )
+
+        cards = german_to_anki.call_groq(
+            client, ["klein - Meine handy ist klein"]
+        )
+
+        self.assertEqual(cards[0].front_sentence, "Meine handy ist klein")
+        self.assertEqual(cards[0].front_sentence_en, "My phone is small.")
 
     def test_to_note_uses_front_sentence_and_formats_paired_examples(self):
         card = german_to_anki.Card(
