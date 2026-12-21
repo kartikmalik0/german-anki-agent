@@ -9,4 +9,8 @@ if [[ ! -x "$PYTHON" ]]; then
   exit 1
 fi
 
+if [[ $# -eq 0 || "$1" == -* ]]; then
+  exec "$PYTHON" "$SCRIPT_DIR/german_to_anki.py" "$SCRIPT_DIR/words.txt" "$@"
+fi
+
 exec "$PYTHON" "$SCRIPT_DIR/german_to_anki.py" "$@"

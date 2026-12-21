@@ -119,17 +119,61 @@ Other rules:
 
 Anki **must be open** when you run the script.
 
-### 3. Open a terminal in the project folder and run this single command
+### 3. Run the Anki command
 
 ```
-./run words.txt
+./run-anki
 ```
+
+This uses `words.txt` automatically. To use a different input file for one run,
+pass its path: `./run-anki other_words.txt`. You can also run `./run` with no
+arguments to use `words.txt`, or `./run other_words.txt` for another file.
 
 ### 4. Done
 
 - Your cards are in the Anki deck called **German Vocab**.
 - All your words are saved in `vocab_backup.tsv` (open it with LibreOffice or any text editor).
 - `words.txt` is now empty, ready for your next words.
+
+---
+
+## Review difficult words
+
+With Anki open, run this separate script to list words you rated **Again** or
+**Hard** today:
+
+```
+./run-difficult
+```
+
+The settings are in `.env`, so you can change the total and the share from each
+deck without editing the script:
+
+```
+DIFFICULT_WORDS_LIMIT=10
+DIFFICULT_WORDS_DECKS=DW Nicos Weg A1,German Vocab
+DIFFICULT_WORDS_PERCENTAGES=20,80
+```
+
+Percentages match the deck order and must add up to 100. With these settings,
+the script aims for 2 words from **DW Nicos Weg A1** and 8 from **German Vocab**.
+If one deck has too few difficult words today, the available slots are
+redistributed to the other deck. Each result shows its deck.
+
+You can optionally override the `.env` total for one run:
+
+```
+./run-difficult --limit 10
+```
+
+The script reads review history from AnkiConnect; it does not change your cards
+or the backup file. Anki must be open and the AnkiConnect add-on installed.
+The output is grouped by deck and shows how many times each word was rated
+Again or Hard.
+
+The launchers are small shell files you can copy and rename for your own
+shortcuts. `run-anki` uses `words.txt` by default; `run-difficult` accepts
+options such as `--limit 10`.
 
 ---
 
@@ -140,7 +184,7 @@ Dry runs do not query Anki, so an entry already in Anki but not in the backup
 can still be sent to the AI.
 
 ```
-./run words.txt --dry-run
+./run-anki --dry-run
 ```
 
 ---
@@ -199,7 +243,10 @@ includes a new note, it is merged into the backup and existing Anki card.
 ## Files in this folder
 
 - `german_to_anki.py` : the program
-- `run` : one-command launcher; automatically uses `venv/`
+- `difficult_words.py` : lists today's Again/Hard words from Anki
+- `run-anki` : launcher for adding words; defaults to `words.txt`
+- `run-difficult` : launcher for today's difficult words
+- `run` : general launcher; defaults to `words.txt` when no file is provided
 - `words.txt` : you write new words here
 - `vocab_backup.tsv` : a safe copy of all your words (made by the program)
 - `venv/` : the tools folder, do not touch it
