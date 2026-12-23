@@ -168,8 +168,7 @@ You can optionally override the `.env` total for one run:
 
 The script reads review history from AnkiConnect; it does not change your cards
 or the backup file. Anki must be open and the AnkiConnect add-on installed.
-The output is grouped by deck and shows how many times each word was rated
-Again or Hard.
+The output shows only the words, grouped under their deck names.
 
 The launchers are small shell files you can copy and rename for your own
 shortcuts. `run-anki` uses `words.txt` by default; `run-difficult` accepts

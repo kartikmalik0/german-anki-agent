@@ -234,34 +234,22 @@ def get_difficult_words(limit, decks, percentages):
     return selected
 
 
-def format_results(words, limit, decks, today=None):
-    today = today or date.today()
+def format_results(words, decks):
     if not words:
-        deck_list = ", ".join(decks)
-        return (
-            f"No words rated Again or Hard were found today "
-            f"({today.isoformat()}) in: {deck_list}."
-        )
+        return "No difficult words found in the selected decks today."
 
     grouped = {deck: [] for deck in decks}
-    for word, counts, deck in words:
-        grouped.setdefault(deck, []).append((word, counts))
+    for word, _counts, deck in words:
+        grouped.setdefault(deck, []).append(word)
 
-    lines = [
-        f"Difficult words for {today.isoformat()}",
-        f"Found {len(words)} of {limit} requested. (Again = forgot; Hard = difficult)",
-    ]
+    lines = []
     for deck, entries in grouped.items():
         if not entries:
             continue
-        lines.extend(["", f"{deck} - {len(entries)} word(s):"])
-        for index, (word, counts) in enumerate(entries, start=1):
-            ratings = []
-            if counts.get(1):
-                ratings.append(f"Again x{counts[1]}")
-            if counts.get(2):
-                ratings.append(f"Hard x{counts[2]}")
-            lines.append(f"  {index}. {word} - {', '.join(ratings)}")
+        if lines:
+            lines.append("")
+        lines.append(deck)
+        lines.extend(f"- {word}" for word in entries)
     return "\n".join(lines)
 
 
@@ -287,7 +275,7 @@ def main():
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
-    print(format_results(words, limit, decks))
+    print(format_results(words, decks))
     return 0
 
 

@@ -123,22 +123,21 @@ class DifficultWordsTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "add up to 100"):
                 difficult_words.load_settings()
 
-    def test_formats_results_grouped_by_deck_with_rating_explanations(self):
+    def test_formats_results_as_words_grouped_by_deck_without_ratings(self):
         results = difficult_words.format_results(
             [
                 ("Hund", {1: 2, 2: 0}, "DW Nicos Weg A1"),
                 ("Haus", {1: 0, 2: 1}, "German Vocab"),
             ],
-            limit=10,
             decks=["DW Nicos Weg A1", "German Vocab"],
-            today=date(2026, 12, 21),
         )
 
-        self.assertIn("Found 2 of 10 requested.", results)
-        self.assertIn("DW Nicos Weg A1 - 1 word(s):", results)
-        self.assertIn("1. Hund - Again x2", results)
-        self.assertIn("German Vocab - 1 word(s):", results)
-        self.assertIn("1. Haus - Hard x1", results)
+        self.assertEqual(
+            results,
+            "DW Nicos Weg A1\n- Hund\n\nGerman Vocab\n- Haus",
+        )
+        self.assertNotIn("Again", results)
+        self.assertNotIn("Hard", results)
 
 
 if __name__ == "__main__":
