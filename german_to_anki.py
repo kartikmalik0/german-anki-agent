@@ -34,7 +34,8 @@ from groq import Groq
 
 # ---- settings you may want to change ----
 MODEL = "openai/gpt-oss-120b"
-DECK = "German Vocab"
+DECK = "German Vocab a2"
+ENV_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
 NOTE_TYPE = "Basic"                    # needs fields "Front" and "Back"
 BATCH_SIZE = 5
 ANKI_URL = "http://127.0.0.1:8765"
@@ -108,14 +109,13 @@ one object per entry, in the same order. Return valid JSON in this shape:
 # ---------- helpers ----------
 
 def load_env_file():
-    """Load GROQ_API_KEY from this folder's .env, if it is not already set.
+    """Load supported settings from this folder's .env if not already set.
 
     Accept both `GROQ_API_KEY=value` and a single bare key for convenience.
     """
-    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
-    if not os.path.isfile(env_path):
+    if not os.path.isfile(ENV_FILE):
         return
-    with open(env_path, encoding="utf-8") as f:
+    with open(ENV_FILE, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if not line or line.startswith("#"):
@@ -124,15 +124,23 @@ def load_env_file():
                 line = line[len("export "):].strip()
             if "=" in line:
                 name, value = line.split("=", 1)
-                if name.strip() != "GROQ_API_KEY":
+                name = name.strip()
+                if name not in {"GROQ_API_KEY", "ANKI_DECK"}:
                     continue
                 value = value.strip().strip("\"'")
             else:
                 # Also accept the simple one-line .env format: just the key.
+                name = "GROQ_API_KEY"
                 value = line.strip("\"'")
             if value:
-                os.environ.setdefault("GROQ_API_KEY", value)
-                return
+                os.environ.setdefault(name, value)
+
+
+def get_deck():
+    deck = os.environ.get("ANKI_DECK", DECK).strip()
+    if not deck:
+        raise RuntimeError("ANKI_DECK must contain an Anki deck name.")
+    return deck
 
 def merge_note(old, new):
     """Combine two notes without repeating the same text."""
@@ -426,7 +434,7 @@ def to_note(c, note):
     if note:
         back += note_html(note)
     return {
-        "deckName": DECK,
+        "deckName": get_deck(),
         "modelName": NOTE_TYPE,
         "fields": {
             "Front": front,
@@ -548,7 +556,7 @@ def main():
     anki_notes = []
     anki_words = set()
     if pending and not args.dry_run:
-        anki("createDeck", deck=DECK)
+        anki("createDeck", deck=get_deck())
         anki_notes = load_anki_notes()
         anki_words = {
             key for key in (note_word_key(note) for note in anki_notes) if key

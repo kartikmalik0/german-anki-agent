@@ -308,6 +308,7 @@ class GroqJsonRecoveryTests(unittest.TestCase):
 
         note = german_to_anki.to_note(card, "class word")
 
+        self.assertEqual(note["deckName"], "German Vocab a2")
         self.assertEqual(
             note["fields"]["Front"],
             "Der Tisch steht am Fenster.<br><br><b>Tisch</b>",
@@ -320,6 +321,28 @@ class GroqJsonRecoveryTests(unittest.TestCase):
         self.assertIn("Ich kaufe einen Tisch.", note["fields"]["Back"])
         self.assertIn("I am buying a table.", note["fields"]["Back"])
         self.assertIn("<b>Note:</b> class word", note["fields"]["Back"])
+
+    def test_to_note_uses_deck_from_environment(self):
+        with patch.dict(os.environ, {"ANKI_DECK": "My German Deck"}):
+            note = german_to_anki.to_note(self.card("Tisch"), "")
+
+        self.assertEqual(note["deckName"], "My German Deck")
+
+    def test_load_env_file_loads_anki_deck(self):
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", delete=False
+        ) as env_file:
+            env_file.write("ANKI_DECK=German Vocab a2\n")
+            path = env_file.name
+        try:
+            with (
+                patch.object(german_to_anki, "ENV_FILE", path),
+                patch.dict(os.environ, {}, clear=True),
+            ):
+                german_to_anki.load_env_file()
+                self.assertEqual(german_to_anki.get_deck(), "German Vocab a2")
+        finally:
+            os.unlink(path)
 
     def test_to_note_falls_back_to_word_for_blank_front_sentence(self):
         card = self.card("Tisch")

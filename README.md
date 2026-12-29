@@ -75,9 +75,12 @@ works:
 
 ```
 GROQ_API_KEY=PASTE-YOUR-KEY-HERE
+ANKI_DECK=German Vocab a2
 ```
 
 You can also put only the key on that line. Keep `.env` private; Git ignores it.
+Set `ANKI_DECK` to the exact Anki deck name where new vocabulary cards should go.
+The default is `German Vocab a2`.
 
 Setup is done.
 
@@ -131,7 +134,7 @@ arguments to use `words.txt`, or `./run other_words.txt` for another file.
 
 ### 4. Done
 
-- Your cards are in the Anki deck called **German Vocab**.
+- Your cards are in the Anki deck called **German Vocab a2**.
 - All your words are saved in `vocab_backup.tsv` (open it with LibreOffice or any text editor).
 - `words.txt` is now empty, ready for your next words.
 
@@ -151,12 +154,12 @@ deck without editing the script:
 
 ```
 DIFFICULT_WORDS_LIMIT=10
-DIFFICULT_WORDS_DECKS=DW Nicos Weg A1,German Vocab
+DIFFICULT_WORDS_DECKS=DW Nicos Weg A1,German Vocab a2
 DIFFICULT_WORDS_PERCENTAGES=20,80
 ```
 
 Percentages match the deck order and must add up to 100. With these settings,
-the script aims for 2 words from **DW Nicos Weg A1** and 8 from **German Vocab**.
+the script aims for 2 words from **DW Nicos Weg A1** and 8 from **German Vocab a2**.
 If one deck has too few difficult words today, the available slots are
 redistributed to the other deck. Each result shows its deck.
 
