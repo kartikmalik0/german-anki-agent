@@ -1,6 +1,8 @@
 # Your personal word files (keep private, not for git)
 words.txt
+verbs.txt
 vocab_backup.tsv.tmp
+verbs_backup.tsv.tmp
 
 # Virtual environment
 venv/

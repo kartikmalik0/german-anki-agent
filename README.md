@@ -177,6 +177,53 @@ The launchers are small shell files you can copy and rename for your own
 shortcuts. `run-anki` uses `words.txt` by default; `run-difficult` accepts
 options such as `--limit 10`.
 
+## Monthly Anki card counts
+
+With Anki open, run this command to see all currently new cards and the
+currently scheduled review cards due in the next calendar month, grouped by
+deck, plus totals:
+
+```
+./run-monthly
+```
+
+This report only reads your collection. New-card counts include every card
+Anki currently marks as new, regardless of daily new-card limits. Review
+counts include review cards already scheduled for next month; they do not
+predict reviews that will be created after you study new cards.
+
+## German verb cards
+
+Verb cards use a separate input file, prompt, backup, and Anki deck. Add one
+German infinitive per line to `verbs.txt`; an optional German sentence can
+follow ` - `, and an optional note can follow `|`.
+
+```
+gehen
+fahren - Ich fahre heute mit dem Bus.
+lernen | class vocabulary
+```
+
+With Anki open, run:
+
+```
+./run-verbs
+```
+
+This adds Basic notes to **German Verbs**, puts the verb forms and translations
+on the back, and keeps only the infinitive and German example sentences on the
+front. Duplicate infinitives are skipped using `verbs_backup.tsv` and notes
+already in that deck. After a successful run, `verbs.txt` is cleared. You can
+pass another file or use `--dry-run`:
+
+```
+./run-verbs other_verbs.txt
+./run-verbs --dry-run
+```
+
+The verb backup is separate from `vocab_backup.tsv`; verb cards will not be
+added to the **German Vocab a2** deck.
+
 ---
 
 ## Want to test first?
@@ -246,8 +293,10 @@ includes a new note, it is merged into the backup and existing Anki card.
 
 - `german_to_anki.py` : the program
 - `difficult_words.py` : lists today's Again/Hard words from Anki
+- `monthly_anki_counts.py` : reports new cards and next month's scheduled reviews
 - `run-anki` : launcher for adding words; defaults to `words.txt`
 - `run-difficult` : launcher for today's difficult words
+- `run-monthly` : launcher for monthly card counts
 - `run` : general launcher; defaults to `words.txt` when no file is provided
 - `words.txt` : you write new words here
 - `vocab_backup.tsv` : a safe copy of all your words (made by the program)
